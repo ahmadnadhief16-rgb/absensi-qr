@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Absensi QR Code</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            background: #f1f5f9;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #64748b;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+            background: var(--card);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 24px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            background: #ffffff;
+        }
+
+        button.btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button.btn:hover { background: var(--primary-hover); }
+        button.btn-danger { background: var(--danger); }
+        button.btn-success { background: var(--success); }
+        button.btn-secondary { background: #475569; }
+
+        .camera-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        #reader {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #0f172a;
+        }
+
+        #reader,
+        #reader > div,
+        #reader video,
+        #reader canvas {
+            transform: none !important;
+            -webkit-transform: none !important;
+        }
+
+        #reader.mirror-active video,
+        #reader.mirror-active canvas {
+            transform: scaleX(-1) !important;
+            -webkit-transform: scaleX(-1) !important;
+        }
+
+        #scan-status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+
+        .status-success { background: #dcfce7; color: #166534; display: block !important; }
+        .status-warning { background: #fef9c3; color: #854d0e; display: block !important; }
+        .status-info { background: #e0f2fe; color: #0369a1; display: block !important; }
+        .status-error { background: #fee2e2; color: #991b1b; display: block !important; }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .badge-hadir { background: #dcfce7; color: #166534; }
+        .badge-terlambat { background: #fee2e2; color: #991b1b; }
+        .badge-pulang { background: #e0f2fe; color: #0369a1; }
+
+        #qrcode-container {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #qrcode {
+            padding: 16px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        /* Styling Kotak Kunci Admin */
+        .admin-lock-box {
+            margin-top: 25px;
+            padding: 20px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+            text-align: center;
+        }
+
+        .admin-lock-form {
+            display: flex;
+            gap: 8px;
+            max-width: 340px;
+            margin: 12px auto 0;
+        }
+
+        .admin-error {
+            color: var(--danger);
+            font-size: 13px;
+            margin-top: 8px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2>Sistem Absensi QR Code</h2>
+        <p style="font-size: 14px; opacity: 0.9;">Absen Masuk &amp; Pulang • Validasi Users • Proteksi PIN Admin</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('scanner', this)">Scan Absensi</button>
+        <button class="tab-btn" onclick="openTab('generator', this)">Buat QR Code</button>
+    </div>
+
+    <div id="scanner" class="tab-content active">
+        <div class="form-group">
+            <label for="attendance-type">Mode Absensi</label>
+            <select id="attendance-type">
+                <option value="Masuk">Absen Masuk</option>
+                <option value="Pulang">Absen Pulang</option>
+            </select>
+        </div>
+
+        <div class="camera-toolbar">
+            <span id="mirror-label" style="font-size: 13px; color: #475569;">Mode kamera: Normal (tidak mirror)</span>
+            <button class="btn" type="button" onclick="toggleMirrorManual()">Balik Arah Jika Perlu</button>
+        </div>
+
+        <div id="reader"></div>
+        <div id="scan-status"></div>
+
+        <!-- AREA TERKUNCI: Muncul sebelum PIN benar -->
+        <div id="admin-lock-box" class="admin-lock-box">
+            <h3 style="font-size: 16px; margin-bottom: 4px;">Area Rekap Terkunci</h3>
+            <p style="font-size: 13px; color: #64748b;">Masukkan PIN Admin untuk melihat daftar hadir dan export CSV.</p>
+            <form class="admin-lock-form" onsubmit="unlockAdmin(event)">
+                <input type="password" id="admin-pin-input" placeholder="Masukkan PIN Admin" autocomplete="off">
+                <button class="btn" type="submit">Buka</button>
+            </form>
+            <div id="admin-pin-error" class="admin-error">PIN salah. Silakan coba lagi.</div>
+        </div>
+
+        <!-- AREA ADMIN: Tersembunyi sampai PIN benar -->
+        <div id="admin-panel" style="display: none;">
+            <div class="table-header">
+                <h3>Daftar Hadir</h3>
+                <div class="table-actions">
+                    <button class="btn" onclick="fetchAttendanceData()">Refresh</button>
+                    <button class="btn btn-success" onclick="exportToCSV()">Export CSV</button>
+                    <button class="btn btn-danger" onclick="clearData()">Hapus Semua</button>
+                    <button class="btn btn-secondary" onclick="lockAdmin()">Kunci</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>ID / NIM</th>
+                            <th>Nama</th>
+                            <th>Tipe</th>
+                            <th>Status</th>
+                            <th>Waktu Absen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-list">
+                        <tr><td colspan="6" style="text-align:center; color:#64748b;">Belum ada data</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="generator" class="tab-content">
+        <div class="form-group">
+            <label for="user-id">ID / NIM / NIK</label>
+            <input type="text" id="user-id" placeholder="Contoh: 20241220027">
+        </div>
+        <div class="form-group">
+            <label for="user-name">Nama Lengkap</label>
+            <input type="text" id="user-name" placeholder="Contoh: Budi Santoso">
+        </div>
+        <button class="btn" onclick="generateQR()">Generate QR Code</button>
+
+        <div id="qrcode-container" style="display: none;">
+            <div id="qrcode"></div>
+            <p id="qr-label" style="font-weight: bold;"></p>
+            <button class="btn btn-success" onclick="downloadQR()">Download Gambar QR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ================= KONFIGURASI UTAMA =================
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqGGtYOhDLMqUZZ7DRA4TVWHAQbySwjJJi0cbLVZmLO-zq65MI3eIwhVOguEnokxqF/exec';
+    const ADMIN_PIN = '123456'; // Ganti PIN ini sesuai keinginan Anda
+    // =====================================================
+
+    let attendanceData = [];
+    let isScanningCooldown = false;
+    let isMirrored = false;
+    let mirrorGuardTimer = null;
+    let isAdminUnlocked = false;
+
+    function unlockAdmin(event) {
+        event.preventDefault();
+        const pinInput = document.getElementById('admin-pin-input');
+        const errorEl = document.getElementById('admin-pin-error');
+
+        if (pinInput.value === ADMIN_PIN) {
+            isAdminUnlocked = true;
+            errorEl.style.display = 'none';
+            pinInput.value = '';
+            document.getElementById('admin-lock-box').style.display = 'none';
+            document.getElementById('admin-panel').style.display = 'block';
+            fetchAttendanceData();
+        } else {
+            errorEl.style.display = 'block';
+            pinInput.select();
+        }
+    }
+
+    function lockAdmin() {
+        isAdminUnlocked = false;
+        document.getElementById('admin-panel').style.display = 'none';
+        document.getElementById('admin-lock-box').style.display = 'block';
+        document.getElementById('admin-pin-error').style.display = 'none';
+    }
+
+    function applyMirrorFix() {
+        const reader = document.getElementById('reader');
+        if (!reader) return;
+
+        reader.classList.toggle('mirror-active', isMirrored);
+
+        reader.querySelectorAll('video, canvas').forEach(el => {
+            if (isMirrored) {
+                el.style.setProperty('transform', 'scaleX(-1)', 'important');
+                el.style.setProperty('-webkit-transform', 'scaleX(-1)', 'important');
+            } else {
+                el.style.setProperty('transform', 'scaleX(1)', 'important');
+                el.style.setProperty('-webkit-transform', 'scaleX(1)', 'important');
+            }
+        });
+
+        const label = document.getElementById('mirror-label');
+        if (label) {
+            label.innerText = isMirrored
+                ? 'Mode kamera: Mirror (terbalik)'
+                : 'Mode kamera: Normal (tidak mirror)';
+        }
+    }
+
+    function toggleMirrorManual() {
+        isMirrored = !isMirrored;
+        applyMirrorFix();
+    }
+
+    function setStatus(type, message) {
+        const statusEl = document.getElementById('scan-status');
+        statusEl.className = `status-${type}`;
+        statusEl.innerText = message;
+    }
+
+    function openTab(tabName, btnElement) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+        document.getElementById(tabName).classList.add('active');
+        if (btnElement) btnElement.classList.add('active');
+    }
+
+    function generateQR() {
+        const id = document.getElementById('user-id').value.trim();
+        const name = document.getElementById('user-name').value.trim();
+
+        if (!id || !name) {
+            alert('Harap isi ID dan Nama Lengkap!');
+            return;
+        }
+
+        const qrContainer = document.getElementById('qrcode');
+        qrContainer.innerHTML = '';
+
+        new QRCode(qrContainer, {
+            text: `${id}|${name}`,
+            width: 200,
+            height: 200,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        document.getElementById('qr-label').innerText = `${id} - ${name}`;
+        document.getElementById('qrcode-container').style.display = 'flex';
+    }
+
+    function downloadQR() {
+        const img = document.querySelector('#qrcode img');
+        const id = document.getElementById('user-id').value.trim();
+        if (!img) return;
+
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = `QR_${id}.png`;
+        link.click();
+    }
+
+    function isUrlConfigured() {
+        return SCRIPT_URL && SCRIPT_URL.startsWith('https://script.google.com/macros/s/') && SCRIPT_URL.endsWith('/exec');
+    }
+
+    async function fetchAttendanceData() {
+        if (!isAdminUnlocked) return;
+
+        const tbody = document.getElementById('attendance-list');
+
+        if (!isUrlConfigured()) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#dc2626;">SCRIPT_URL belum diganti dengan URL Web App Google Apps Script.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">Memuat data dari Google Sheets...</td></tr>';
+
+        try {
+            const response = await fetch(SCRIPT_URL);
+            const result = await response.json();
+            if (result.status === 'success') {
+                attendanceData = result.data;
+                renderTable();
+            } else {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#dc2626;">Gagal membaca respons dari server.</td></tr>';
+            }
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#dc2626;">Gagal memuat data. Periksa URL SCRIPT_URL dan izin akses Anyone.</td></tr>';
+            console.error('Error:', error);
+        }
+    }
+
+    async function onScanSuccess(decodedText) {
+        if (isScanningCooldown) return;
+        isScanningCooldown = true;
+        setTimeout(() => { isScanningCooldown = false; }, 3000);
+
+        if (!isUrlConfigured()) {
+            setStatus('error', 'Atur dulu SCRIPT_URL di dalam index.html sebelum melakukan scan.');
+            return;
+        }
+
+        const parts = decodedText.split('|');
+        const id = (parts[0] || '').trim();
+        const name = (parts[1] || '').trim();
+        const type = document.getElementById('attendance-type').value;
+
+        if (!id) {
+            setStatus('warning', 'Format QR Code tidak valid!');
+            return;
+        }
+
+        setStatus('info', `Mengirim absen ${type} untuk ID ${id}...`);
+
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ id: id, name: name, type: type })
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                setStatus('success', result.message);
+                attendanceData.unshift(result.record);
+                if (isAdminUnlocked) renderTable();
+            } else if (result.status === 'duplicate') {
+                setStatus('warning', result.message);
+            } else if (result.status === 'unauthorized') {
+                setStatus('error', result.message);
+            } else {
+                setStatus('error', result.message || 'Gagal menyimpan data.');
+            }
+        } catch (error) {
+            setStatus('error', 'Gagal terhubung ke server Google Sheets.');
+            console.error('Error:', error);
+        }
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('attendance-list');
+        tbody.innerHTML = '';
+
+        if (attendanceData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">Belum ada data absensi</td></tr>';
+            return;
+        }
+
+        attendanceData.forEach((item, index) => {
+            const typeText = item.type || 'Masuk';
+            const statusText = item.attendanceStatus || (typeText === 'Pulang' ? 'Pulang' : 'Hadir');
+            const lowerStatus = statusText.toLowerCase();
+            const badgeClass = lowerStatus === 'terlambat'
+                ? 'badge-terlambat'
+                : (lowerStatus === 'pulang' ? 'badge-pulang' : 'badge-hadir');
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${item.id}</td>
+                <td>${item.name}</td>
+                <td>${typeText}</td>
+                <td><span class="badge ${badgeClass}">${statusText}</span></td>
+                <td>${item.date} ${item.time}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function exportToCSV() {
+        if (!isAdminUnlocked) {
+            alert('Masukkan PIN Admin terlebih dahulu.');
+            return;
+        }
+
+        if (attendanceData.length === 0) {
+            alert('Tidak ada data untuk di-export.');
+            return;
+        }
+
+        let csv = 'No,ID/NIM,Nama,Tipe,Status,Tanggal,Waktu\n';
+        attendanceData.forEach((item, index) => {
+            const typeText = item.type || 'Masuk';
+            const statusText = item.attendanceStatus || (typeText === 'Pulang' ? 'Pulang' : 'Hadir');
+            csv += `${index + 1},"${item.id}","${item.name}","${typeText}","${statusText}","${item.date}","${item.time}"\n`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `rekap_absensi_${new Date().toISOString().slice(0,10)}.csv`;
+        link.click();
+    }
+
+    function clearData() {
+        if (!isAdminUnlocked) return;
+        alert('Untuk keamanan, penghapusan data dilakukan langsung melalui Google Sheets.');
+    }
+
+    const readerObserver = new MutationObserver(() => {
+        applyMirrorFix();
+    });
+    readerObserver.observe(document.getElementById('reader'), {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style']
+    });
+
+    const html5QrcodeScanner = new Html5QrcodeScanner(
+        'reader',
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        false
+    );
+    html5QrcodeScanner.render(onScanSuccess);
+
+    let guardTicks = 0;
+    mirrorGuardTimer = setInterval(() => {
+        applyMirrorFix();
+        guardTicks += 1;
+        if (guardTicks >= 20) clearInterval(mirrorGuardTimer);
+    }, 500);
+</script>
+
+</body>
+</html>
